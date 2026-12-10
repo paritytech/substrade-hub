@@ -15,7 +15,7 @@ use super::*;
 
 #[test]
 fn full_dlob_lifecycle() {
-    let (state, alice, bob, dave, charlie, sov_2000) = setup_pallet_asset_market();
+    let (state, alice, bob, dave, charlie, charlie_on_ah) = setup_pallet_asset_market();
 
     // =====================================================================
     // T0: Setup verification
@@ -99,7 +99,8 @@ fn full_dlob_lifecycle() {
     // Step 1: ERC-20 approve via XCM Transact
     eprintln!("[t2] XCM Transact #1: approve quote token...");
     send_xcm_transact_revive(
-        &sov_2000,
+        &charlie,
+        &charlie_on_ah,
         &ReviveCall {
             dest: state.quote_erc20,
             value: 0,
@@ -110,7 +111,8 @@ fn full_dlob_lifecycle() {
     // Step 2: Place cross-chain BUY order via XCM Transact
     eprintln!("[t2] XCM Transact #2: placeLimitOrder...");
     send_xcm_transact_revive(
-        &sov_2000,
+        &charlie,
+        &charlie_on_ah,
         &ReviveCall {
             dest: state.market,
             value: 10 * DOT,
@@ -140,6 +142,12 @@ fn full_dlob_lifecycle() {
             "Best bid should be the cross-chain order price"
         );
 
+        assert_eq!(
+            query_order_owner(state.market, id_after - 1),
+            account_to_h160(&charlie_on_ah),
+            "The order's owner should be Charlie's own account on AH"
+        );
+
         eprintln!("[t2] Cross-chain order placed via XCM Transact");
     });
 
@@ -149,7 +157,8 @@ fn full_dlob_lifecycle() {
 
     eprintln!("[t3] XCM Transact: placeLimitOrder from PenpalA...");
     send_xcm_transact_revive(
-        &sov_2000,
+        &charlie,
+        &charlie_on_ah,
         &ReviveCall {
             dest: state.market,
             value: 10 * DOT,
@@ -178,16 +187,15 @@ fn full_dlob_lifecycle() {
         eprintln!("[t3] Dave SELL placed — should match cross-chain BUY");
     });
 
-    // Verify sovereign quote balance decreased
     AssetHubWestend::execute_with(|| {
-        let sov_quote =
+        let charlie_quote =
             <asset_hub_westend_runtime::Assets as frame_support::traits::fungibles::Inspect<
                 _,
-            >>::balance(QUOTE_ASSET_ID, &sov_2000);
-        eprintln!("[t3] Sovereign quote balance after settlement: {sov_quote}");
+            >>::balance(QUOTE_ASSET_ID, &charlie_on_ah);
+        eprintln!("[t3] Charlie's quote balance on AH after settlement: {charlie_quote}");
         assert!(
-            sov_quote < 100_000_000_000,
-            "Sovereign quote balance should decrease after order placement"
+            charlie_quote < 100_000_000_000,
+            "Charlie's quote balance on AH should decrease after order placement"
         );
     });
 
@@ -222,7 +230,8 @@ fn full_dlob_lifecycle() {
 
     eprintln!("[t4] XCM Transact: placeLimitOrder at $100...");
     send_xcm_transact_revive(
-        &sov_2000,
+        &charlie,
+        &charlie_on_ah,
         &ReviveCall {
             dest: state.market,
             value: 10 * DOT,
@@ -247,7 +256,8 @@ fn full_dlob_lifecycle() {
 
     eprintln!("[t4] XCM Transact: cancelOrder({order_id})...");
     send_xcm_transact_revive(
-        &sov_2000,
+        &charlie,
+        &charlie_on_ah,
         &ReviveCall {
             dest: state.market,
             value: 0,

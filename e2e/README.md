@@ -59,7 +59,7 @@ Location stored in `TokenConfig.xcmLocation` at market creation time.
 | **Bob**            | Local buyer on Asset Hub                                                                   |
 | **Dave**           | Local seller on Asset Hub                                                                  |
 | **Charlie**        | Cross-chain trader on PenpalA (para 2000)                                                  |
-| **Sovereign 2000** | PenpalA's sovereign account on Asset Hub, executes cross-chain orders on behalf of Charlie |
+| **Charlie on AH**  | Charlie's own account on Asset Hub, which the messages Charlie signs on PenpalA act as     |
 
 ## Network topology
 
