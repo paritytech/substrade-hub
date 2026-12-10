@@ -27,10 +27,12 @@ Custody before mainnet is open (#100).
 ## 2. Cross-chain order ownership relies on a caller-supplied `originAccount`
 
 `cancelOrder`, `reduceOrder` and `redirectClaim` authorise the caller by `msg.sender` plus an
-`originAccount` argument the contract cannot verify. That is safe while each trader has their own
-`msg.sender`, and unsafe for integrations that place orders for many users from one parachain
-sovereign account. Cross-chain trading is not live; the ownership model is to be settled before it is
-(#60, which blocks #15).
+`originAccount` argument the contract cannot verify. The supported cross-chain flow gives each trader
+their own `msg.sender`: a message a user signs on their home chain runs on Asset Hub as an account
+derived from that user ([how it works](contracts/docs/how-it-works.md#placing-an-order-from-another-parachain)).
+An integration that places orders for many users from one account, such as a parachain's sovereign
+account, is unsupported: its users could cancel or reduce each other's orders and redirect each other's
+claims to another parachain. Cross-chain trading is not live (#15).
 
 ## 3. Failed cross-chain settlement waits as a pending claim
 

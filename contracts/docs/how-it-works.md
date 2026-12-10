@@ -129,7 +129,7 @@ The DLOB distinguishes between local and cross-chain orders based on `destParaId
 - **Local order** (`destParaId == 0`): Both escrow and settlement happen via direct ERC20 transfers on Asset Hub. No XCM involved, no fee reserve required. Sending `msg.value` with a local order reverts with `LocalOrderWithValue`.
 - **Cross-chain order** (`destParaId != 0`): Tokens arrive via XCM, and settlement is delivered via XCM reserve transfer. Requires a DOT fee reserve of at least `factory.minCrossChainFee()` (see [Fee Reserve](#fee-reserve)). While that fee is 0, cross-chain orders revert with `CrossChainDisabled`.
 
-Both order types require the caller to have an **ERC-20 allowance** set before placing an order. The DLOB contract escrows tokens via `transferFrom`, so traders must first call `approve(marketAddress, amount)` on the relevant token precompile. For buy orders, approve the quote token; for sell orders, approve the base token. For cross-chain orders, the parachain's sovereign account on Asset Hub is the one that needs the allowance.
+Both order types require the caller to have an **ERC-20 allowance** set before placing an order. The DLOB contract escrows tokens via `transferFrom`, so traders must first call `approve(marketAddress, amount)` on the relevant token precompile. For buy orders, approve the quote token; for sell orders, approve the base token. For cross-chain orders, the trader's own account on Asset Hub sets the allowance (see the next section).
 
 ## Placing an Order from Another Parachain
 
@@ -144,7 +144,7 @@ XCM Program (Parachain A → Asset Hub)
 1. Transfer tokens + DOT to Asset Hub
    ────────────────────────────────────
    The XCM program carries the traded tokens (e.g., USDT) and DOT
-   from the user's home chain to the parachain's sovereign account on Asset Hub.
+   from the user's home chain to the user's own account on Asset Hub.
    DOT covers both XCM execution fees and the order's fee reserve.
 
 2. WithdrawAsset + BuyExecution
@@ -168,7 +168,9 @@ XCM Program (Parachain A → Asset Hub)
    • destParaId        : home parachain ID (e.g., 2034 for Hydration)
 ```
 
-The user never manages an Asset Hub account directly. Tokens flow through the parachain's sovereign account during XCM execution and end up escrowed in the DLOB, all in one atomic operation.
+The user never manages an Asset Hub account directly. A message a user signs on their home chain arrives prefixed with `DescendOrigin`, so Asset Hub runs it as an account derived from the parachain and the user's account there. Each trader therefore has their own `msg.sender` on the market. Tokens flow through that account during XCM execution and end up escrowed in the DLOB, all in one atomic operation.
+
+Order ownership rests on that `msg.sender`. `originAccount` is supplied by the caller and published in `OrderPlaced`, and is used for self-trade prevention only. An integration that places orders for several users from one account, such as a parachain's sovereign account, gives them one shared `msg.sender`: any of them could cancel or reduce another's order, or redirect its claim to another parachain. Such integrations are unsupported.
 
 ## Settlement Delivery
 
@@ -216,7 +218,7 @@ For a parachain to place and receive orders on the DLOB:
 1. **HRMP channel.** Open channel between Asset Hub and the destination parachain.
 2. **Asset recognition.** The destination chain must accept the traded asset as a reserve-backed foreign asset from Asset Hub (via a foreign assets pallet or XCM `AssetTransactor`).
 3. **XCM barriers.** The chain's XCM configuration must permit reserve transfers from Asset Hub.
-4. **Sovereign account mapping.** `pallet_revive` must map the parachain's sovereign account on Asset Hub to an H160 before it can call contracts. Runtimes with `AutoMap` enabled, such as Paseo's Asset Hubs, map an account when it is created, so funding the sovereign account is enough; on a runtime without it, call `pallet_revive::map_account()` once, for example through an XCM Transact.
+4. **Account mapping.** `pallet_revive` must map the trader's account on Asset Hub to an H160 before it can call contracts. Runtimes with `AutoMap` enabled, such as Paseo's Asset Hubs, map an account when it is created, so funding the account is enough; on a runtime without it, call `pallet_revive::map_account()` once, for example through an XCM Transact.
 
 Most Polkadot parachains already accept common Asset Hub tokens. Parachains with active HRMP channels to Asset Hub that can receive settled tokens include:
 

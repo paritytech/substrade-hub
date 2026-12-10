@@ -106,6 +106,7 @@ sol! {
     function bestAsk() external view returns (uint96);
     function nextOrderId() external view returns (uint32);
     function nextClaimId() external view returns (uint32);
+    function getOrder(uint32 orderId) external view returns (bytes32[7] memory);
 }
 
 // =========================================================================
@@ -376,12 +377,13 @@ struct ReviveCall {
 /// Build and send an XCM program from PenpalA to Asset Hub that executes
 /// a single pallet_revive::call via Transact.
 ///
-/// This is the real cross-chain flow: PenpalA sends XCM over HRMP,
-/// AH's XCM executor runs the Transact as the sovereign account.
+/// This is the real cross-chain flow: `sender` signs `polkadotXcm.send` on PenpalA, which prefixes
+/// the message with `DescendOrigin`, so AH's XCM executor pays the fees from, and runs the Transact
+/// as, the sender's own account on AH (`account_on_ah`).
 ///
 /// Note: XCM clears the origin after Transact, so each contract call
 /// must be a separate XCM message (e.g., one for approve, one for order).
-fn send_xcm_transact_revive(sovereign: &AccountId, call: &ReviveCall) {
+fn send_xcm_transact_revive(sender: &AccountId, account_on_ah: &AccountId, call: &ReviveCall) {
     let fee_amount = ASSET_HUB_WESTEND_ED * 500_000;
 
     let revive_call =
@@ -420,7 +422,7 @@ fn send_xcm_transact_revive(sovereign: &AccountId, call: &ReviveCall) {
                 0,
                 [AccountId32Junction {
                     network: None,
-                    id: sovereign.clone().into(),
+                    id: account_on_ah.clone().into(),
                 }],
             ),
         },
@@ -430,7 +432,7 @@ fn send_xcm_transact_revive(sovereign: &AccountId, call: &ReviveCall) {
 
     PenpalA::execute_with(|| {
         assert_ok!(<PenpalA as PenpalAPallet>::PolkadotXcm::send(
-            <PenpalA as Chain>::RuntimeOrigin::root(),
+            <PenpalA as Chain>::RuntimeOrigin::signed(sender.clone()),
             bx!(dest.into()),
             bx!(xcm),
         ));
@@ -450,6 +452,12 @@ fn query_next_order_id(market: H160) -> u32 {
 fn query_next_claim_id(market: H160) -> u32 {
     let data = view_contract(market, nextClaimIdCall {}.abi_encode());
     u32::abi_decode(&data).expect("decode nextClaimId")
+}
+
+/// The order's `owner`: the first field of the `Order` struct `getOrder` returns.
+fn query_order_owner(market: H160, order_id: u32) -> H160 {
+    let data = view_contract(market, getOrderCall { orderId: order_id }.abi_encode());
+    H160::from_slice(&data[12..32])
 }
 
 fn query_best_bid(market: H160) -> u128 {
@@ -548,10 +556,18 @@ fn setup_pallet_asset_market() -> (
             .0,
     ));
 
-    let sov_2000 = AssetHubWestend::sovereign_account_id_of(AssetHubWestend::sibling_location_of(
-        PenpalA::para_id(),
+    // Charlie's own account on AH: the one a message Charlie signs on PenpalA acts as.
+    let charlie_on_ah = AssetHubWestend::sovereign_account_id_of(Location::new(
+        1,
+        [
+            ParachainJunction(PenpalA::para_id().into()),
+            AccountId32Junction {
+                network: None,
+                id: charlie.clone().into(),
+            },
+        ],
     ));
-    eprintln!("[setup] Sovereign account for para 2000: {sov_2000:?}");
+    eprintln!("[setup] Charlie's account on AH: {charlie_on_ah:?}");
 
     let base_erc20 = asset_id_to_erc20(BASE_ASSET_ID);
     let quote_erc20 = asset_id_to_erc20(QUOTE_ASSET_ID);
@@ -561,7 +577,7 @@ fn setup_pallet_asset_market() -> (
         (alice.clone(), 10_000 * DOT),
         (bob.clone(), 1_000 * DOT),
         (dave.clone(), 1_000 * DOT),
-        (sov_2000.clone(), 5_000 * DOT),
+        (charlie_on_ah.clone(), 5_000 * DOT),
     ]);
 
     // Create test assets and mint to participants
@@ -598,7 +614,7 @@ fn setup_pallet_asset_market() -> (
         assert_ok!(Assets::mint(
             RuntimeOrigin::signed(alice.clone()),
             codec::Compact(QUOTE_ASSET_ID),
-            sov_2000.clone().into(),
+            charlie_on_ah.clone().into(),
             100_000_000_000,
         ));
 
@@ -727,5 +743,5 @@ fn setup_pallet_asset_market() -> (
     eprintln!(" Setup complete!");
     eprintln!("═══════════════════════════════════════════════════════════════");
 
-    (state, alice, bob, dave, charlie, sov_2000)
+    (state, alice, bob, dave, charlie, charlie_on_ah)
 }

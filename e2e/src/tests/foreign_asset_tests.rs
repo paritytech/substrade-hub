@@ -46,7 +46,7 @@ fn test_foreign_asset_location() -> Location {
 #[test]
 fn foreign_asset_local_settlement() {
     // Reuse the standard setup (funds, accounts, contract deployment)
-    let (pallet_state, alice, bob, dave, _charlie, _sov_2000) = setup_pallet_asset_market();
+    let (pallet_state, alice, bob, dave, _charlie, _charlie_on_ah) = setup_pallet_asset_market();
 
     let foreign_location = test_foreign_asset_location();
     let foreign_location_bytes = scale_encode_location(&foreign_location);
