@@ -3,6 +3,6 @@
   "private": true,
   "license": "MIT",
   "devDependencies": {
-    "@acala-network/chopsticks": "1.5.2"
+    "@acala-network/chopsticks": "1.6.5"
   }
 }
