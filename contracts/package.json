@@ -7,13 +7,13 @@
     "test": "forge test --polkadot",
     "fmt": "forge fmt",
     "fmt:check": "forge fmt --check",
-    "bench:fork": "npm_config_build_from_source=true pnpm --dir scripts/bench/fork install --frozen-lockfile && scripts/bench/fork/node_modules/.bin/chopsticks --config scripts/bench/${NETWORK:-paseo-v2}.yml",
+    "bench:fork": "pnpm --dir scripts/bench/fork install --frozen-lockfile && scripts/bench/fork/node_modules/.bin/chopsticks --config scripts/bench/${NETWORK:-paseo-v2}.yml",
     "bench": "node scripts/bench/bench.mjs"
   },
   "dependencies": {
     "@polkadot-labs/hdkd": "^0.0.29",
     "@polkadot-labs/hdkd-helpers": "^0.0.31",
     "polkadot-api": "^3.3.0",
-    "viem": "^2.57.7"
+    "viem": "^2.58.10"
   }
 }

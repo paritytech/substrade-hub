@@ -29,7 +29,7 @@
     "polkadot-api": "^3.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "viem": "^2.57.7",
+    "viem": "^2.58.10",
     "zustand": "^5.0.15"
   },
   "devDependencies": {
@@ -45,14 +45,14 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
     "bulletin-deploy": "0.22.0",
-    "eslint": "^10.13.0",
+    "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.7",
     "globals": "^17.13.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.72.0",
+    "typescript-eslint": "^8.75.0",
     "vite": "^8.3.5",
     "vitest": "^4.1.12"
   }
