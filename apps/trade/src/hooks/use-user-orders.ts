@@ -23,53 +23,47 @@ type RawOrder = {
   expireTimestamp: bigint;
 };
 
-/** Most new order ids read per fetch. Older ids a fetch skips are read later by the backfill. */
-export const SCAN_WINDOW = 500;
-/** Most skipped ids read per fetch, newest first, until every id has been read once. */
-export const BACKFILL_BATCH = 200;
+/** Ids in one `getOrdersByOwner` page. */
+const PAGE_SIZE = 8;
+/** Most `getOrdersByOwner` pages read per fetch. Listed ids a fetch does not reach are read by later ones. */
+export const MAX_PAGES = 25;
 /** Order reads sent at once. */
 const READ_BATCH = 50;
 
 /**
- * What a fetch carries over to the next one, per network, market and account. Order ids only grow, an
- * order's owner never changes, and a filled or cancelled order never reopens, so each id is read once
- * and only the account's open orders are read again.
+ * What a fetch carries over to the next one, per network, market and account. The market lists the
+ * orders of an account that rested on the book, newest first; the list only grows, and a filled or
+ * cancelled order never reopens, so each listed id is read once and only the account's open orders are
+ * read again.
  */
 interface ScanState {
-  /** Highest order id already read. */
-  lastScannedId: number;
+  /** Newest listed id seen. */
+  newest: number;
   /** The account's orders that were open when last read. */
   tracked: number[];
-  /** Inclusive id ranges skipped by a fetch and not read yet; the backfill reads them. */
-  unread: Array<[number, number]>;
+  /**
+   * Parts of the list not read yet, as `[olderThan, stop]`: the ids listed below `olderThan`, down to
+   * the first one at or below `stop`.
+   */
+  pending: Array<[number, number]>;
 }
 
 export interface UserOrders {
   orders: Order[];
-  /** Skipped ids remain unread, so an older open order of the account may still be missing. */
+  /** Part of the list remains unread, so an older open order of the account may still be missing. */
   scanningOlder: boolean;
 }
 
-const freshState = (): ScanState => ({ lastScannedId: 0, tracked: [], unread: [] });
+const freshState = (): ScanState => ({ newest: 0, tracked: [], pending: [] });
 
-const isRange = (r: unknown): r is [number, number] =>
-  Array.isArray(r) && r.length === 2 && r.every(Number.isInteger) && r[0] <= r[1];
+const isSegment = (r: unknown): r is [number, number] =>
+  Array.isArray(r) && r.length === 2 && r.every(Number.isInteger);
 
-/**
- * Take up to `max` ids from `unread`, newest first. Returns the ids and the ranges left, newest first.
- */
-export function takeBackfill(
-  unread: ReadonlyArray<[number, number]>,
-  max: number,
-): { ids: number[]; left: Array<[number, number]> } {
-  const left = unread.map(([lo, hi]) => [lo, hi] as [number, number]).sort((a, b) => b[1] - a[1]);
+/** The ids of a `getOrdersByOwner` page, newest first: 32 bits each, the last one in the lowest bits. */
+export function unpackOrderIds(packed: bigint): number[] {
   const ids: number[] = [];
-  while (ids.length < max && left.length) {
-    const range = left[0]!;
-    while (ids.length < max && range[1] >= range[0]) ids.push(range[1]--);
-    if (range[1] < range[0]) left.shift();
-  }
-  return { ids, left };
+  for (let p = packed; p !== 0n; p >>= 32n) ids.unshift(Number(p & 0xffffffffn));
+  return ids;
 }
 
 const memoryStates = new Map<string, ScanState>();
@@ -80,11 +74,11 @@ function loadState(key: string): ScanState | null {
     if (raw) {
       const s = JSON.parse(raw) as Partial<ScanState>;
       if (
-        Number.isInteger(s.lastScannedId) &&
+        Number.isInteger(s.newest) &&
         Array.isArray(s.tracked) &&
         s.tracked.every(Number.isInteger) &&
-        Array.isArray(s.unread) &&
-        s.unread.every(isRange)
+        Array.isArray(s.pending) &&
+        s.pending.every(isSegment)
       ) {
         return s as ScanState;
       }
@@ -120,32 +114,51 @@ function toOrder(orderId: number, raw: RawOrder): Order {
 }
 
 /**
- * The account's open orders. Reads the order ids created since the previous fetch (at most
- * `SCAN_WINDOW`), up to `BACKFILL_BATCH` of the ids earlier fetches skipped, and the account's orders
- * that were still open, so the cost follows the new orders and the account's own, whatever the market's
- * total order count. Once the backfill is done, every id has been read once.
+ * The account's open orders. Reads the ids the market lists for the account since the previous fetch,
+ * continues any part of the list an earlier fetch left unread (at most `MAX_PAGES` pages in all), and
+ * reads the account's orders that were still open. The cost follows the account's own orders, whatever
+ * other accounts place.
  */
 export async function fetchUserOrders(
   marketAddr: `0x${string}`,
   account: { h160: `0x${string}`; originAccount: `0x${string}` },
 ): Promise<UserOrders> {
   const key = `substrade:open-orders:${activeChain.name}:${marketAddr}:${account.h160}:${account.originAccount}`.toLowerCase();
-  const maxId = Number(await readContract(dlobAbi, "nextOrderId", [], marketAddr)) - 1;
+  const page = async (olderThan: number) =>
+    unpackOrderIds((await readContract(dlobAbi, "getOrdersByOwner", [account.h160, olderThan], marketAddr)) as bigint);
 
   let state = loadState(key) ?? freshState();
-  // Fewer orders than already read: the market was reset, so the saved ids describe other orders.
-  if (maxId < state.lastScannedId) state = freshState();
-  const fromId = Math.max(state.lastScannedId + 1, maxId - SCAN_WINDOW + 1, 1);
-  const skipped: Array<[number, number]> =
-    fromId > state.lastScannedId + 1 ? [[state.lastScannedId + 1, fromId - 1]] : [];
-  const backfill = takeBackfill([...state.unread, ...skipped], BACKFILL_BATCH);
-
-  const ids = new Set(state.tracked);
-  for (let id = fromId; id <= maxId; id++) ids.add(id);
-  for (const id of backfill.ids) ids.add(id);
-  const toRead = [...ids];
+  const first = await page(0);
+  const top = first[0] ?? 0;
+  // An older newest id than already seen: the market was reset, so the saved ids describe other orders.
+  if (top < state.newest) state = freshState();
 
   // A failed read fails the fetch, so no id is marked read without being read; the next poll retries.
+  const found: number[] = [];
+  const pending: Array<[number, number]> = [];
+  let pages = 1;
+  let ids: number[] | null = first;
+  for (const [from, stop] of [[0, state.newest] as [number, number], ...state.pending]) {
+    let olderThan = from;
+    for (;;) {
+      if (!ids) {
+        if (pages >= MAX_PAGES) {
+          pending.push([olderThan, stop]);
+          break;
+        }
+        ids = await page(olderThan);
+        pages++;
+      }
+      const fresh = ids.filter((id) => id > stop);
+      found.push(...fresh);
+      const done = fresh.length < PAGE_SIZE;
+      olderThan = ids[ids.length - 1] ?? olderThan;
+      ids = null;
+      if (done) break;
+    }
+  }
+
+  const toRead = [...new Set([...state.tracked, ...found])];
   const raws: RawOrder[] = [];
   for (let i = 0; i < toRead.length; i += READ_BATCH) {
     const batch = toRead.slice(i, i + READ_BATCH);
@@ -163,8 +176,8 @@ export async function fetchUserOrders(
   });
   orders.sort((a, b) => a.orderId - b.orderId);
 
-  saveState(key, { lastScannedId: maxId, tracked: orders.map((o) => o.orderId), unread: backfill.left });
-  return { orders, scanningOlder: backfill.left.length > 0 };
+  saveState(key, { newest: Math.max(top, state.newest), tracked: orders.map((o) => o.orderId), pending });
+  return { orders, scanningOlder: pending.length > 0 };
 }
 
 export function useUserOrders() {

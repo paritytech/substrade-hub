@@ -47,8 +47,9 @@ pallet-revive's eth-rpc indexes logs from `Revive.eth_transact` transactions onl
 `Revive.call` (how hosts and Substrate wallets submit) never reach `eth_getLogs`. The app works
 around it:
 
-- **Open Orders** scans order ids, bounded per poll, and fills in skipped ranges over later polls
-  (#57, #81).
+- **Open Orders** reads the ids each market lists for the account (`getOrdersByOwner`), so its cost
+  follows the account's own orders. An account with a long order history is read over several polls
+  on its first load in a browser.
 - **Trade history** reads eth-rpc's logs and scans the last 200 blocks on chain. Trades signed through a
   host or Substrate wallet that are older than that are not shown (#82).
 - **Portfolio values** on Home use the last trade in eth-rpc's logs only, without that scan, so a trade
