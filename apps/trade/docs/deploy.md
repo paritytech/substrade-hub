@@ -26,7 +26,7 @@ first (`contracts/scripts/bootstrap.mjs`, see the root README). A publish refuse
 
 The app keeps its view in the URL hash: `#/market/<address>` opens a market, `#/orders` the Open Orders
 panel, and `#/` (or no hash) Home. A link such as
-`https://substrade-hub.testnet.li/#/market/0x061e335df39B6478A3e830F91A0413a18d60d0e4` reaches the app
+`https://substrade-hub.testnet.li/#/market/0x3e7574edB9A6c6A6a29299e71e43B0333bE6cC20` reaches the app
 through the gateway, which hands the hash to the app's frame. Inside a gateway the app runs in that
 frame, so moving between markets updates the frame's history (Back works) but not the address bar,
 which keeps the link that was opened. A link to a market the network does not list, or one cut short
@@ -69,14 +69,14 @@ key: it administers the factory and owns the tUSD faucet.
 
 | Contract | previewnet | paseo-v2 |
 |---|---|---|
-| DLOB factory | `0x9Ad335cBEC61eFBeb8d24f98A25A4Ba35E62B901` | `0x8F9fb859F4EA7ae26BC97079DD3c2b7e9154dF51` |
-| tNVDA/tUSD market | `0xF1889871553358b67Ca1133A4aD2e5A918C2B5Ec` | `0x65637ceb2881b976C4c53Be3C5AEd62ea939915d` |
-| tMU/tUSD market | `0x061e335df39B6478A3e830F91A0413a18d60d0e4` | `0x1544677E2121C53a9D1ABBf92a1107F419384EF0` |
-| tUSD faucet | `0xc675887d5eb476ea482c243067f6850263051e81` | `0xe1bc9e4b52ce0ee2950d14737ebd673a78d6860f` |
+| DLOB factory | `0x2B3334e182aAD5322e3d0C7bE529E72685E2dc52` | `0x8F9fb859F4EA7ae26BC97079DD3c2b7e9154dF51` |
+| tNVDA/tUSD market | `0x2726f4523df10C774E5A98Cf3fEb677e32b4F880` | `0x65637ceb2881b976C4c53Be3C5AEd62ea939915d` |
+| tMU/tUSD market | `0x3e7574edB9A6c6A6a29299e71e43B0333bE6cC20` | `0x1544677E2121C53a9D1ABBf92a1107F419384EF0` |
+| tUSD faucet | `0x5441e6e5209b1b8668e5ab0fb7cca10fbccc68fd` | `0xe1bc9e4b52ce0ee2950d14737ebd673a78d6860f` |
 | tUSD token | `0x02faf33a00000000000000000000000001200000` | `0x02faf33a00000000000000000000000001200000` |
 | tNVDA token | `0x02faf33b00000000000000000000000001200000` | `0x02faf33b00000000000000000000000001200000` |
 | tMU token | `0x02faf48a00000000000000000000000001200000` | `0x02faf48a00000000000000000000000001200000` |
-| Admin | `0x1FF54d6d9Ad6d7533Dedd0d430156a0F385ad5Df` | `0xa2b6183fBb377fB2079749a4dC0221774d179627` |
+| Admin | `0xd6B24D623b43Cef3d7E32C54CF5C38870627b7BB` | `0xa2b6183fBb377fB2079749a4dC0221774d179627` |
 
 ## Releases
 

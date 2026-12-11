@@ -27,9 +27,8 @@ submitted.
 
 ### Why the metadata approval prompt appears
 
-The Asset Hub Next runtimes carry **custom signed (transaction) extensions**: on previewnet `AsPgas`,
-`AsDotnsGateway`, `RestrictOrigins` and others, on paseo-v2 `AuthorizeCall`, `EthSetOrigin` and
-`StorageWeightReclaim`. The full list is the `USER_EXTENSIONS` table in
+The Asset Hub Next runtimes carry **custom signed (transaction) extensions**: `AuthorizeCall`,
+`EthSetOrigin` and `StorageWeightReclaim`. The full list is the `USER_EXTENSIONS` table in
 `src/lib/extension-metadata.ts`, which a test keeps in sync with each network's runtime metadata. A wallet that doesn't recognise these names silently drops them when it re-encodes the
 transaction, signs the wrong bytes, and the chain rejects the signature with `BadProof`.
 
