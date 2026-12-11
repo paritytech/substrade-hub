@@ -11,8 +11,8 @@
     "dotnsContentResolver": "0x7F74D7CD50f5a834270E2ad395a01b01891AB37d",
     "explorerUrl": null,
     "nativeFaucetUrl": null,
-    "factoryAddress": "0x9Ad335cBEC61eFBeb8d24f98A25A4Ba35E62B901",
-    "faucetAddress": "0xc675887d5eb476ea482c243067f6850263051e81",
+    "factoryAddress": "0x2B3334e182aAD5322e3d0C7bE529E72685E2dc52",
+    "faucetAddress": "0x5441e6e5209b1b8668e5ab0fb7cca10fbccc68fd",
     "knownQuote": {
       "addr": "0x02faf33a00000000000000000000000001200000",
       "symbol": "tUSD",
