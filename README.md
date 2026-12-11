@@ -39,6 +39,9 @@ substrade-hub/
 │   ├── lib/               # Dependencies (forge-std, OpenZeppelin)
 │   └── docs/              # Contract documentation
 ├── e2e/                   # Rust E2E tests (xcm-emulator)
+├── release-notes/         # Intro text of each release, by version
+├── patches/               # pnpm patches for dependencies
+├── .github/workflows/     # CI, bootstrap, publish and release workflows
 ├── package.json           # Workspace root
 ├── pnpm-workspace.yaml    # pnpm workspace config
 └── turbo.json             # Turborepo task runner
@@ -46,8 +49,16 @@ substrade-hub/
 
 ## Prerequisites
 
-- [Node.js](https://nodejs.org/) v22+ and [pnpm](https://pnpm.io/installation) (for scripts and trading UI)
+- [Node.js](https://nodejs.org/) 24, the version CI uses, and [pnpm](https://pnpm.io/installation) in
+  the version the root `package.json` pins in `packageManager` (for scripts and trading UI)
 - [Foundry for Polkadot](https://github.com/paritytech/foundry-polkadot) (for contracts)
+- [Rust](https://rustup.rs/), only for the end-to-end tests (see the [e2e README](e2e/README.md))
+
+The contracts import OpenZeppelin from a git submodule, so fetch it after cloning:
+
+```bash
+git submodule update --init --recursive
+```
 
 Install Foundry:
 
@@ -67,10 +78,15 @@ network's genesis, endpoints, dotNS name and contract addresses.
 ```bash
 pnpm install
 
+# Generate the chain types the app imports (again after every `papi update`)
+pnpm --filter @substrade-hub/trade exec papi generate
+
 # Start the trading UI against previewnet
 cd apps/trade
 VITE_NETWORK=previewnet pnpm dev
 ```
+
+The app's commands and docs are indexed in [`apps/trade/README.md`](apps/trade/README.md).
 
 ### Bootstrapping a network
 
@@ -93,7 +109,9 @@ The funder pays native funds and administers the test assets, so it must hold PA
   which holds no secret and is committed. paseo-v2 runs this way, in CI only, through the Bootstrap
   network workflow (see [`apps/trade/docs/deploy.md`](apps/trade/docs/deploy.md)).
 - **`FUNDER_URI`** (default `//Alice`, which holds PAS on previewnet) with random EVM keys. Progress and
-  the keys go to `contracts/scripts/state/<network>.json`, which is gitignored.
+  the keys go to `contracts/scripts/state/<network>.json`, which is gitignored. Without that
+  file, a run generates new keys and deploys the whole demo again, which is the way to take over
+  previewnet on another machine.
 
 Steps are idempotent and record their progress, so an interrupted run resumes where it stopped. Run
 `node scripts/bootstrap.mjs --help` for every option.
@@ -102,6 +120,10 @@ To deploy new contracts on a network and keep its accounts, test assets and fauc
 file, remove its `factory`, `markets`, `done` and `progress` entries, and run again: the run deploys a
 new factory and markets, seeds them and creates their trade history. To start over, faucet included,
 delete the state file instead.
+
+A run rewrites the network's addresses in `networks.json`. Afterwards, update "Deployed contracts" in
+[`apps/trade/docs/deploy.md`](apps/trade/docs/deploy.md), commit both files, and publish the app again
+(see "CI publish" there) so that the published build reads the new contracts.
 
 The factory step deploys the two libraries, the DLOB implementation and the factory one by one, and
 records each in the state file (`libraries`, `implementation`, `factory`) as it lands. A recorded
@@ -130,7 +152,31 @@ Full Westend relay + Asset Hub + PenpalA network tests via `xcm-emulator`:
 cd e2e && cargo test -- --nocapture
 ```
 
-See the [e2e README](e2e/README.md) for test scenarios.
+See the [e2e README](e2e/README.md) for what it needs and the test scenarios.
+
+## Maintaining
+
+- **Operations runbook:** [`apps/trade/docs/deploy.md`](apps/trade/docs/deploy.md) covers the deployed
+  addresses, redeploying the contracts, publishing the app, cutting a release, what to do after a
+  network reset, the access a maintainer needs and where each key lives.
+- **Admin powers and custody:** [`contracts/docs/admin.md`](contracts/docs/admin.md).
+- **Limitations and accepted trade-offs:** [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Open work is tracked in
+  the repository's GitHub issues.
+- **Releases:** each `dot-vX.Y.Z` tag has a GitHub Release; its intro comes from
+  `release-notes/<version>.md`.
+- **Demo networks only.** The bootstrap and the deploy workflows are built for the two Paseo demo
+  networks and are not production-ready, for key custody in particular.
+
+What the project depends on outside this repository:
+
+| Dependency | Used for |
+|---|---|
+| Paseo Asset Hub Previewnet and Paseo Asset Hub Next (endpoints in [`networks.json`](apps/trade/src/config/networks.json)) | The two demo networks. They are test networks that can be reset; a reset needs the steps in the runbook. |
+| [foundry-polkadot](https://github.com/paritytech/foundry-polkadot) | Building, testing and deploying the contracts, pinned to one version in CI. |
+| [bulletin-deploy](https://github.com/paritytech/bulletin-deploy) | Publishing the app to the Bulletin chain and pointing the dotNS name at it. Its environments (`preview`, `paseo-next-v2`) hold each network's Bulletin and dotNS endpoints. |
+| dotNS | The names `substrade-hub.testnet` and `substrade-hub.paseo`, and the gateways that serve them. |
+| [polkadot-sdk](https://github.com/paritytech/polkadot-sdk) `master` | The runtimes the e2e tests run, and the precompile interfaces under `contracts/src/interfaces/`. |
+| [Paseo faucet](https://faucet.polkadot.io/) | PAS for the paseo-v2 owner account. Previewnet has no faucet: the bootstrap funds accounts from `//Alice`. |
 
 ## Contributing
 

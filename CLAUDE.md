@@ -14,7 +14,7 @@ SubsTrade Hub is a fully on-chain **Decentralized Limit Order Book (DLOB)** for 
 
 The JS side is a pnpm + Turborepo workspace pinned to `pnpm@11.29.0` (`packageManager` field). Node 26 dropped bundled corepack, so if `pnpm` is missing, install it with `npm install -g pnpm@11.29.0` rather than relying on corepack.
 
-The docs are thorough and worth reading before deep work: `contracts/docs/{how-it-works,deployment,configuration,testing,benchmarks}.md` and `e2e/README.md`.
+The docs are thorough and worth reading before deep work: `contracts/docs/{how-it-works,deployment,configuration,testing,benchmarks,admin}.md`, `apps/trade/docs/{deploy,wallets}.md` (`deploy.md` is the operations runbook), `KNOWN_ISSUES.md` and `e2e/README.md`.
 
 ## Commands
 
@@ -110,7 +110,7 @@ Precompiles live at fixed addresses:
 | ERC-20 (trust-backed asset) | prefix `0x0120…` | `IERC20` — asset id in upper bytes; XCM Location derivable on-chain (leave `TokenConfig.xcmLocation` empty) |
 | ERC-20 (foreign asset) | prefix `0x0220…` | `IERC20` — must supply a SCALE-encoded `xcmLocation`; on-chain code can't derive it |
 
-**Address mapping:** an `H160` maps to an `AccountId32` as `H160 ++ 0xEE*12`; the reverse derivation is `keccak_256(account_id)[12..]`. Asset Hub Westend sets pallet-revive `AutoMap = true`, so accounts auto-map to their H160 on creation and explicit `map_account` calls are unnecessary there. (Note: `how-it-works.md` still documents manual `map_account`, which predates AutoMap.)
+**Address mapping:** an `H160` maps to an `AccountId32` as `H160 ++ 0xEE*12`; the reverse derivation is `keccak_256(account_id)[12..]`. Asset Hub Westend sets pallet-revive `AutoMap = true`, so accounts auto-map to their H160 on creation and explicit `map_account` calls are unnecessary there.
 
 ### Contract tests
 
@@ -136,4 +136,4 @@ Precompiles live at fixed addresses:
 | Paseo Asset Hub (testnet) | 420420417 | `polkadot-testnet` | `blockscout-testnet.polkadot.io` |
 | Polkadot Asset Hub (mainnet) | 420420419 | `polkadot` | `blockscout.polkadot.io` |
 
-Aliases are defined in `foundry.toml`; Blockscout verification needs no API key.
+The aliases name the chain and its explorer (`[etherscan]` in `foundry.toml`); they set no RPC endpoint, so pass `--rpc-url` as well. Blockscout verification needs no API key.

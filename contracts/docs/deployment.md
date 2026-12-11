@@ -2,6 +2,12 @@
 
 # Deployment Guide
 
+This page is the generic, manual path: deploying the factory and creating markets by hand on any
+Asset Hub. The two demo networks (previewnet and paseo-v2) are deployed by
+`contracts/scripts/bootstrap.mjs`, which also creates the test assets, the faucet and the seeded
+markets; see "Bootstrapping a network" in the [root README](../../README.md) and the
+[operations runbook](../../apps/trade/docs/deploy.md).
+
 Deployment is a two-step process:
 
 1. **Deploy infrastructure.** Run the `DeployFactory` forge script, which deploys the DLOB implementation contract and the DLOBFactory in a single broadcast. Forge automatically deploys the RedBlackTree and XcmBuilder external libraries (referenced via `delegatecall` by DLOB) and links them into the bytecode; no need to deploy them separately or pass `--libraries` flags manually.
@@ -13,7 +19,12 @@ Copy the example environment file and fill in your deployer key and RPC URL:
 
 ```bash
 cp .env.example .env
+# after filling it in, load it into the shell: the commands below read these variables
+set -a && source .env && set +a
 ```
+
+The example `RPC_URL` is Paseo Asset Hub, a different network from the two demo networks, whose
+endpoints are in `apps/trade/src/config/networks.json`.
 
 The `.env.example` contains:
 
@@ -41,15 +52,19 @@ The `DeployFactory` script deploys the full stack in a single broadcast:
 # Testnet (Paseo Asset Hub)
 forge script script/DeployFactory.s.sol \
     --chain polkadot-testnet \
+    --rpc-url $RPC_URL \
     --private-key $DEPLOYER_PRIVATE_KEY \
     --broadcast
 
-# Mainnet (Polkadot Asset Hub)
+# Mainnet (Polkadot Asset Hub), with RPC_URL set to its endpoint
 forge script script/DeployFactory.s.sol \
     --chain polkadot \
+    --rpc-url $RPC_URL \
     --private-key $DEPLOYER_PRIVATE_KEY \
     --broadcast
 ```
+
+Every `cast send` below needs `--rpc-url $RPC_URL` in the same way.
 
 The script logs deployed addresses to the console. Save these to your `.env` file:
 
@@ -71,6 +86,7 @@ cast send $DLOB_FACTORY_ADDRESS \
     "setMinCrossChainFee(uint128)" \
     <FEE_IN_PLANCK> \
     --chain polkadot-testnet \
+    --rpc-url $RPC_URL \
     --private-key $DEPLOYER_PRIVATE_KEY
 
 # Optionally set a market creation deposit
@@ -78,6 +94,7 @@ cast send $DLOB_FACTORY_ADDRESS \
     "setMarketCreationDeposit(uint128)" \
     <DEPOSIT_IN_PLANCK> \
     --chain polkadot-testnet \
+    --rpc-url $RPC_URL \
     --private-key $DEPLOYER_PRIVATE_KEY
 ```
 
@@ -129,6 +146,7 @@ cast send <FACTORY_ADDRESS> \
     "(<BASE_ERC20>,0x)" "(<QUOTE_ERC20>,0x)" \
     <TICK_SIZE> <MIN_ORDER_SIZE> <MAX_ORDER_SIZE> \
     --chain polkadot-testnet \
+    --rpc-url $RPC_URL \
     --private-key $DEPLOYER_PRIVATE_KEY
 ```
 
@@ -140,6 +158,7 @@ cast send 0x... \
     "(0x...XAUT,0x)" "(0x000007c000000000000000000000000001200000,0x)" \
     10000000000000000 1000 1000000000 \
     --chain polkadot-testnet \
+    --rpc-url $RPC_URL \
     --private-key $DEPLOYER_PRIVATE_KEY
 ```
 

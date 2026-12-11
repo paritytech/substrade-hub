@@ -7,6 +7,18 @@ PenpalA network in-process. Local contract calls use `pallet_revive` directly
 (`bare_instantiate` / `bare_call`); cross-chain orders use real XCM Transact
 from PenpalA over HRMP.
 
+## Prerequisites
+
+- The contracts' build, so [Foundry for Polkadot](https://github.com/paritytech/foundry-polkadot) and the
+  OpenZeppelin submodule (`git submodule update --init --recursive`); see the root README.
+- A recent stable Rust toolchain from [rustup](https://rustup.rs/), with the `wasm32v1-none` target
+  (`rustup target add wasm32v1-none`): the tests compile the polkadot-sdk runtimes.
+- The system packages polkadot-sdk builds with: `clang` and Protocol Buffers' `protoc`.
+
+The first build compiles polkadot-sdk and takes over an hour; later runs take minutes. The
+dependencies follow polkadot-sdk's `master` branch at the commit in `Cargo.lock`, so `cargo update`
+can bring upstream breaking changes.
+
 ## Quick start
 
 ```bash
