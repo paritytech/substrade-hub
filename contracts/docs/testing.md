@@ -60,7 +60,7 @@ forge test --match-test "testFuzz" -vv
 
 | File                | Tests | Coverage                                                                 |
 | ------------------- | ----- | ------------------------------------------------------------------------ |
-| `DLOB.t.sol`        | 53    | Order placement, post-only, cancellation, reduction, matching, self-trade, expiry, depth integrity, views, admin |
+| `DLOB.t.sol`        | 58    | Order placement, post-only, cancellation, reduction, matching, self-trade, expiry, depth integrity, orders by owner, views, admin |
 | `DLOBFactory.t.sol` | 29    | Market creation, duplicate prevention, parameter validation, admin config |
 | `Matching.t.sol`    | 22    | Multi-level fills, market orders and their limit price, max fills cap, self-trade, slippage, buyer refunds, pull validation |
 | `CrossChain.t.sol`  | 33    | Inline XCM, claim fallback, fee reserve lifecycle, claim redirect, XCM failure recovery (see [how it works](how-it-works.md)) |

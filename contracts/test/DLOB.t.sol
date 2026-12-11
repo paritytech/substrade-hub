@@ -855,6 +855,104 @@ contract DLOBTest is Test {
 
     // ──────────────────── View Tests ──────────────────────────
 
+    // ──────────────────── Orders by owner ─────────────────────
+
+    function _rest(address who, uint96 price) internal returns (uint32 orderId) {
+        vm.prank(who);
+        (orderId,) =
+            dlob.placeLimitOrder(DLOB.Side.Buy, price, 100e6, bytes32(0), bytes32(0), 0, 0, false);
+    }
+
+    /// @dev The ids of a `getOrdersByOwner` page, newest first.
+    function _page(address owner, uint32 olderThan) internal view returns (uint32[] memory ids) {
+        uint256 packed = dlob.getOrdersByOwner(owner, olderThan);
+        uint256 n;
+        for (uint256 p = packed; p != 0; p >>= 32) {
+            n++;
+        }
+        ids = new uint32[](n);
+        for (uint256 i = n; i > 0; i--) {
+            ids[i - 1] = uint32(packed);
+            packed >>= 32;
+        }
+    }
+
+    function testOrdersByOwnerListsRestedOrdersNewestFirst() public {
+        uint32 first = _rest(alice, 50e15);
+        _rest(bob, 51e15);
+        uint32 second = _rest(alice, 52e15);
+
+        uint32[] memory ids = _page(alice, 0);
+        assertEq(ids.length, 2);
+        assertEq(ids[0], second);
+        assertEq(ids[1], first);
+        assertEq(_page(charlie, 0).length, 0);
+    }
+
+    function testOrdersByOwnerIgnoresOtherAccountsOrders() public {
+        uint32 mine = _rest(alice, 50e15);
+        for (uint96 i = 0; i < 20; i++) {
+            _rest(bob, 40e15 + i * TICK_SIZE);
+            vm.prank(bob);
+            dlob.placeMarketOrder(DLOB.Side.Sell, 1e6, 60e15, 0, bytes32(0), bytes32(0), 0);
+        }
+
+        uint32[] memory ids = _page(alice, 0);
+        assertEq(ids.length, 1);
+        assertEq(ids[0], mine);
+    }
+
+    function testOrdersByOwnerPages() public {
+        uint32 first;
+        for (uint96 i = 0; i < 19; i++) {
+            uint32 id = _rest(alice, 40e15 + i * TICK_SIZE);
+            if (i == 0) first = id;
+        }
+
+        uint32[] memory page1 = _page(alice, 0);
+        uint32[] memory page2 = _page(alice, page1[7]);
+        uint32[] memory page3 = _page(alice, page2[7]);
+        assertEq(page1.length, 8);
+        assertEq(page2.length, 8);
+        assertEq(page3.length, 3);
+        assertEq(page1[0], first + 18);
+        assertEq(page2[0], first + 10);
+        assertEq(page3[2], first);
+        assertEq(_page(alice, first).length, 0);
+    }
+
+    function testOrdersByOwnerSkipsOrdersThatNeverRested() public {
+        vm.prank(bob);
+        dlob.placeLimitOrder(DLOB.Side.Sell, 50e15, 100e6, bytes32(0), bytes32(0), 0, 0, false);
+
+        vm.prank(alice);
+        dlob.placeMarketOrder(DLOB.Side.Buy, 10e6, 50e15, 0, bytes32(0), bytes32(0), 0);
+        vm.prank(alice);
+        dlob.placeLimitOrder(DLOB.Side.Buy, 50e15, 10e6, bytes32(0), bytes32(0), 0, 0, false);
+        assertEq(_page(alice, 0).length, 0);
+
+        vm.prank(alice);
+        (uint32 partlyFilled,) =
+            dlob.placeLimitOrder(DLOB.Side.Buy, 50e15, 200e6, bytes32(0), bytes32(0), 0, 0, false);
+        uint32[] memory ids = _page(alice, 0);
+        assertEq(ids.length, 1);
+        assertEq(ids[0], partlyFilled);
+    }
+
+    function testOrdersByOwnerKeepsCancelledAndFilledOrders() public {
+        uint32 cancelled = _rest(alice, 50e15);
+        uint32 filled = _rest(alice, 51e15);
+        vm.prank(alice);
+        dlob.cancelOrder(cancelled, bytes32(0));
+        vm.prank(bob);
+        dlob.placeLimitOrder(DLOB.Side.Sell, 51e15, 100e6, bytes32(0), bytes32(0), 0, 0, false);
+
+        uint32[] memory ids = _page(alice, 0);
+        assertEq(ids.length, 2);
+        assertEq(ids[0], filled);
+        assertEq(ids[1], cancelled);
+    }
+
     function testGetSpread() public {
         vm.prank(alice);
         dlob.placeLimitOrder(DLOB.Side.Buy, 40e15, 100e6, bytes32(0), bytes32(0), 0, 0, false);

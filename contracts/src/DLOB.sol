@@ -56,6 +56,7 @@ contract DLOB {
         uint32 next; // next order in queue (0 = tail)
         uint32 priceNodeId; // which RBNode this order belongs to
         uint32 destParaId; // 0 = local, >0 = destination parachain
+        uint32 prevByOwner; // the owner's previous order that rested (0 = none)
     }
 
     struct PendingClaim {
@@ -125,6 +126,9 @@ contract DLOB {
     mapping(uint96 => uint32) internal bidPriceToNode;
     mapping(uint96 => uint32) internal askPriceToNode;
     mapping(uint32 => PendingClaim) internal pendingClaims;
+    /// @dev The newest order of an owner that rested on the book (0 = none). Each such order links
+    /// to the owner's previous one (`OrderLink.prevByOwner`); `getOrdersByOwner` walks the list.
+    mapping(address => uint32) internal lastOrderOf;
 
     /// @notice DOT held as fee reserves, in planck.
     uint128 public totalFeeReserveBalance;
@@ -370,6 +374,8 @@ contract DLOB {
             // Insert into price tree + queue
             _insertOrder(orderId, side, price);
             totalOrders++;
+            orderLinks[orderId].prevByOwner = lastOrderOf[msg.sender];
+            lastOrderOf[msg.sender] = orderId;
 
             emit OrderPlaced(
                 orderId,
@@ -692,6 +698,25 @@ contract DLOB {
 
     function getOrder(uint32 orderId) external view returns (Order memory) {
         return orders[orderId];
+    }
+
+    /// @notice Up to 8 ids of an owner's orders that rested on the book, newest first, whatever
+    /// their state now. Orders that never rested (market orders, limit orders filled or returned in
+    /// full on placement) are not listed.
+    /// @param olderThan 0 to start at the owner's newest order, or the last id of the previous page
+    /// to continue below it.
+    /// @return packed The ids, 32 bits each, the last of the page in the lowest bits; 0 when there
+    /// are none. A page of fewer than 8 ids is the last one.
+    function getOrdersByOwner(address owner, uint32 olderThan)
+        external
+        view
+        returns (uint256 packed)
+    {
+        uint32 id = olderThan == 0 ? lastOrderOf[owner] : orderLinks[olderThan].prevByOwner;
+        for (uint256 i; i < 8 && id != 0; ++i) {
+            packed = (packed << 32) | id;
+            id = orderLinks[id].prevByOwner;
+        }
     }
 
     function getOrderLink(uint32 orderId) external view returns (OrderLink memory) {
