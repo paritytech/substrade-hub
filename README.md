@@ -173,7 +173,7 @@ What the project depends on outside this repository:
 |---|---|
 | Paseo Asset Hub Previewnet and Paseo Asset Hub Next (endpoints in [`networks.json`](apps/trade/src/config/networks.json)) | The two demo networks. They are test networks that can be reset; a reset needs the steps in the runbook. |
 | [foundry-polkadot](https://github.com/paritytech/foundry-polkadot) | Building, testing and deploying the contracts, pinned to one version in CI. |
-| `bulletin-deploy` (npm package) | Publishing the app to the Bulletin chain and pointing the dotNS name at it. Its environments (`preview`, `paseo-next-v2`) hold each network's Bulletin and dotNS endpoints. |
+| [bulletin-deploy](https://www.npmjs.com/package/bulletin-deploy) | Publishing the app to the Bulletin chain and pointing the dotNS name at it. Its environments (`preview`, `paseo-next-v2`) hold each network's Bulletin and dotNS endpoints. |
 | dotNS | The names `substrade-hub.testnet` and `substrade-hub.paseo`, and the gateways that serve them. |
 | [polkadot-sdk](https://github.com/paritytech/polkadot-sdk) `master` | The runtimes the e2e tests run, and the precompile interfaces under `contracts/src/interfaces/`. |
 | [Paseo faucet](https://faucet.polkadot.io/) | PAS for the paseo-v2 owner account. Previewnet has no faucet: the bootstrap funds accounts from `//Alice`. |
