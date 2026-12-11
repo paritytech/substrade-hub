@@ -32,4 +32,6 @@ exclude = [
     "https://blockscout.*polkadot.io/api.*",
     # Behind Cloudflare challenge
     "https://gold.tether.to/",
+    # Answers 403 to automated clients
+    "https://www.npmjs.com/.*",
 ]

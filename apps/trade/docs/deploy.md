@@ -156,7 +156,8 @@ at another endpoint or other contracts. A release whose files leave out a networ
 
 `.github/workflows/deploy-dot.yml` publishes one network. Run it by hand (choose the network and a
 required `version`), for example to restore the name after a testnet reset; `release.yml` calls it for
-every network.
+every network. For `version`, pass the latest release's version to publish the same app again; a
+version that is already published is accepted.
 
 - **One environment per network.** In repo Settings > Environments, create `<network>-deploy`
   (`previewnet-deploy`, `paseo-v2-deploy`), restrict its deployment branches and tags to `master` and
@@ -171,12 +172,22 @@ every network.
      new genesis in `.papi/polkadot-api.json`;
   2. set the network's `genesis` in `networks.json` to the new value (the build fails while it differs
      from the `.papi` entry);
-  3. delete the bootstrap state (`contracts/scripts/state/<network>.json`, or
+  3. regenerate the descriptors and run the app's tests
+     (`pnpm --filter @substrade-hub/trade exec papi generate`, then `test`). A reset can come with a
+     new runtime: when `extension-metadata.test.ts` fails, bring `USER_EXTENSIONS` in
+     `src/lib/extension-metadata.ts` in line with the runtime's custom signed extensions, and the list
+     in [wallets](wallets.md) with it;
+  4. delete the bootstrap state (`contracts/scripts/state/<network>.json`, or
      `contracts/deployments/<network>.json` on paseo-v2) and run the bootstrap, which redeploys the
      contracts and writes their new addresses into `networks.json`;
-  4. fund the owner account again (`--only fund --fund <owner>`), update "Deployed contracts" above
+  5. fund the owner account again (`--only fund --fund <owner>`), update "Deployed contracts" above
      with the new addresses, commit, and rerun this workflow by hand: it re-registers the name and
      republishes.
+
+  A reset also wipes dotNS and the Bulletin chain, so wait until both are deployed again on the
+  network before publishing. An endpoint or the dotNS content resolver can change with a reset too:
+  compare `wsEndpoint`, `rpcUrl` and `dotnsContentResolver` in `networks.json` with what the network's
+  operators announce.
 - **Build and publish are separate jobs.** The build job holds no secret: it installs, generates the
   descriptors and builds, then uploads `dist/` as an artifact. The publish job, in the `<network>-deploy`
   environment, installs with `--ignore-scripts`, downloads that `dist/` and publishes it, so no build
@@ -212,12 +223,44 @@ First setup:
    branch, add the new addresses to "Deployed contracts" in it, merge it, and delete the branch.
 4. Run the **Deploy .dot app** workflow for `paseo-v2`.
 
-After a reset, make one PR with steps 1 to 3 of "After a testnet reset" above (step 3 deletes
+After a reset, make one PR with steps 1 to 4 of "After a testnet reset" above (step 4 deletes
 `contracts/deployments/paseo-v2.json`, so the next bootstrap ignores every earlier run's progress),
 fund the owner from the faucet again, and run both workflows. A redeploy of new contracts on the same
 chain works the same way, with the deployment record trimmed instead of deleted (see "Bootstrapping a
 network" in the root README): removing `factory`, `markets`, `done` and `progress` keeps the accounts,
 the test assets and the faucet, while deleting the record starts fresh.
+
+## Access a maintainer needs
+
+- The **admin or maintain role** on the repository: only these can push a `dot-v*` tag, and the
+  workflows are started from the Actions tab.
+- To be a **required reviewer** of the `previewnet-deploy` and `paseo-v2-deploy` environments (repo
+  Settings > Environments): every publish and every Bootstrap run waits for a reviewer's approval.
+  When maintainers change, update the reviewers of both environments.
+- An authenticated [`gh`](https://cli.github.com/) for `verify.mjs`, which downloads the release's
+  files with it.
+
+## Where the keys are
+
+| Key | previewnet | paseo-v2 |
+|---|---|---|
+| dotNS name owner (publishes the app) | `DOTNS_MNEMONIC` in the `previewnet-deploy` environment | `DOTNS_MNEMONIC` in the `paseo-v2-deploy` environment |
+| Bootstrap funder, admin of the test assets | `//Alice`, a public development key | the same mnemonic's root account |
+| Deployer (factory admin, faucet owner) and the four trade-history keys | the gitignored `contracts/scripts/state/previewnet.json`, on the machine that ran the bootstrap | derived from the same mnemonic |
+
+An environment secret cannot be read back, so a key is only as recoverable as its other copies. There
+is no rotation or recovery procedure:
+
+- **previewnet state file missing**, on a new machine for example: run the bootstrap without it. It
+  generates new keys and deploys a new factory, faucet and markets on the same test assets.
+- **previewnet owner mnemonic lost:** a manual publish needs a copy of it, while CI publishes keep
+  working from the secret. If no copy exists, a new key cannot take over the name the old one holds.
+- **paseo-v2 mnemonic lost or leaked:** it holds every key of that network and no copy exists outside
+  the secret. The factory admin can be moved with `transferAdmin` and `acceptAdmin` while the key is
+  still usable, but the faucet's owner cannot be changed, and the bootstrap refuses test assets that
+  another account owns, so a new mnemonic needs new asset ids in the bootstrap and a new dotNS name.
+
+This is acceptable for demo networks only (see [admin powers](../../../contracts/docs/admin.md#custody)).
 
 ## Manual publish
 

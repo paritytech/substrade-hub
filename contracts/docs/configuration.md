@@ -93,14 +93,14 @@ DOT on Asset Hub uses **10 decimals** (1 DOT = 10,000,000,000 Planck). Both para
 cast send <FACTORY_ADDRESS> \
     "setMinCrossChainFee(uint128)" \
     100000000 \
-    --chain polkadot-testnet \
+    --rpc-url $RPC_URL \
     --private-key $DEPLOYER_PRIVATE_KEY
 
 # Set market creation deposit to 1 DOT
 cast send <FACTORY_ADDRESS> \
     "setMarketCreationDeposit(uint128)" \
     10000000000 \
-    --chain polkadot-testnet \
+    --rpc-url $RPC_URL \
     --private-key $DEPLOYER_PRIVATE_KEY
 ```
 
@@ -108,16 +108,16 @@ cast send <FACTORY_ADDRESS> \
 
 ```bash
 # Check current min cross-chain fee
-cast call <FACTORY_ADDRESS> "minCrossChainFee()(uint128)" --chain polkadot-testnet
+cast call <FACTORY_ADDRESS> "minCrossChainFee()(uint128)" --rpc-url $RPC_URL
 
 # Check market creation deposit
-cast call <FACTORY_ADDRESS> "marketCreationDeposit()(uint128)" --chain polkadot-testnet
+cast call <FACTORY_ADDRESS> "marketCreationDeposit()(uint128)" --rpc-url $RPC_URL
 
 # Check admin address
-cast call <FACTORY_ADDRESS> "admin()(address)" --chain polkadot-testnet
+cast call <FACTORY_ADDRESS> "admin()(address)" --rpc-url $RPC_URL
 
 # Check total markets created
-cast call <FACTORY_ADDRESS> "getMarketCount()(uint256)" --chain polkadot-testnet
+cast call <FACTORY_ADDRESS> "getMarketCount()(uint256)" --rpc-url $RPC_URL
 ```
 
 ## Trading with DOT

@@ -6,7 +6,7 @@ of the code, see [SECURITY.md](SECURITY.md).
 
 | # | Limitation | Area | Tracked in |
 |---|---|---|---|
-| 1 | One admin key holds every privileged power | Contracts | [Admin powers](contracts/docs/admin.md), #100, #105 |
+| 1 | One admin key holds every privileged power | Contracts | [Admin powers](contracts/docs/admin.md), #105 |
 | 2 | Cross-chain order ownership relies on a caller-supplied `originAccount` | Contracts | #60 |
 | 3 | Failed cross-chain settlement waits as a pending claim | Contracts | [How it works](contracts/docs/how-it-works.md#pendingclaim-fallback) |
 | 4 | Orders placed through a host or Substrate wallet are missing from eth-rpc's log index | App | below |
@@ -22,7 +22,10 @@ The factory's `admin` can list markets, set the cross-chain fee and the market c
 new orders on every market, redirect any pending claim and sweep excess DOT, and markets cannot be
 upgraded. The full list, and what a compromised key could do, is in
 [Admin powers](contracts/docs/admin.md). The role moves in two steps, and the fee and the deposit are bounded (#105).
-Custody before mainnet is open (#100).
+
+The bootstrap and the deploy workflow are built for demo networks and are not production-ready: they
+leave the admin role with the deploy key. A production deployment first needs a custody arrangement
+for that role ([Custody](contracts/docs/admin.md#custody)), and may need further security hardening.
 
 ## 2. Cross-chain order ownership relies on a caller-supplied `originAccount`
 

@@ -40,9 +40,13 @@ direct call to a market can still create pending claims. Once the app trades cro
 
 - **Test networks:** the admin is the bootstrap's deployer key. On paseo-v2 it is derived from the CI
   deploy mnemonic (see [paseo-v2: one secret](../../apps/trade/docs/deploy.md#paseo-v2-one-secret)); on
-  previewnet it is a key the local bootstrap generated.
-- **Before mainnet:** hand the admin role to an account that never enters CI, such as a multisig (check
-  that a Safe deployment is available on Asset Hub), as part of the first deployment.
+  previewnet it is a key the local bootstrap generated, kept in a gitignored state file and replaced by
+  a fresh redeploy (see [where the keys are](../../apps/trade/docs/deploy.md#where-the-keys-are)).
+- **Before mainnet:** the bootstrap and the deploy workflow are built for demo networks and are not
+  production-ready: they leave the admin role with the deploy key, and they may need further security
+  hardening. No custody arrangement has been chosen. As part of the first production deployment, hand
+  the admin role to an account that never enters CI, such as a multisig (check that a Safe deployment
+  is available on Asset Hub).
 - **Root governance** through the System precompile is not an option for now: `callerIsRoot` and
   `callerIsOrigin` read the wrong call frame (paritytech/polkadot-sdk#13412), and markets run behind
   delegatecall.
