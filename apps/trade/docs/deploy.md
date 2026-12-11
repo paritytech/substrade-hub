@@ -182,7 +182,7 @@ every network.
   environment, installs with `--ignore-scripts`, downloads that `dist/` and publishes it, so no build
   tooling runs where the mnemonic is.
 - **Locked CLI.** The publish step handles the mnemonic, so `bulletin-deploy` is an exact-version
-  devDependency of `apps/trade` (0.22.0), installed from the lockfile with integrity hashes and with no
+  devDependency of `apps/trade` (0.26.0), installed from the lockfile with integrity hashes and with no
   install scripts (`allowBuilds` in `pnpm-workspace.yaml`). `scripts/deploy-dot.mjs` runs that local
   copy with only the environment it needs, and the publish and bootstrap jobs do not restore a pnpm
   cache that other workflows write. Bump the version deliberately after reviewing a release.
