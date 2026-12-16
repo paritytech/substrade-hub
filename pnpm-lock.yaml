@@ -97,8 +97,8 @@ importers:
         specifier: ^6.1.2
         version: 6.1.2(vite@8.3.5(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       bulletin-deploy:
-        specifier: 0.26.0
-        version: 0.26.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.10.0))(@polkadot/util@14.0.3)(esbuild@0.28.2)(rxjs@7.8.2)(supports-color@10.2.2)(typescript@6.0.3)(zod@4.6.7)
+        specifier: 0.27.0
+        version: 0.27.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.10.0))(@polkadot/util@14.0.3)(esbuild@0.28.2)(rxjs@7.8.2)(supports-color@10.2.2)(typescript@6.0.3)(zod@4.6.7)
       eslint:
         specifier: ^10.16.0
         version: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
@@ -1666,8 +1666,8 @@ packages:
   buffer@6.0.3:
     resolution: {integrity: sha512-FTiCpNxtwiZZHEZbcbTIcZjERVICn9yq/pDFkTl95/AxzD1naBctN7YO68riM/gLSDY7sdrMby8hofADYuuqOA==}
 
-  bulletin-deploy@0.26.0:
-    resolution: {integrity: sha512-yhX/IAMywKQQpDg3/eB+p4rjyIoJSeAtn4ddTwD7vYkXf1YIOeuI5WVyqnox4cPN80rppTW6QXzZm/XQ9nAvfg==}
+  bulletin-deploy@0.27.0:
+    resolution: {integrity: sha512-RVPByw+lRFGt2CPcoyjlMV1NJ+Q/jC/pDg6aMjG3DgbtyFwb4y5gUjEBrnR/UIArm+nd+4DCg317LVDiOSrocA==}
     engines: {node: '>=22.3'}
     hasBin: true
 
@@ -4949,13 +4949,13 @@ snapshots:
       base64-js: 1.5.1
       ieee754: 1.2.1
 
-  bulletin-deploy@0.26.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.10.0))(@polkadot/util@14.0.3)(esbuild@0.28.2)(rxjs@7.8.2)(supports-color@10.2.2)(typescript@6.0.3)(zod@4.6.7):
+  bulletin-deploy@0.27.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.10.0))(@polkadot/util@14.0.3)(esbuild@0.28.2)(rxjs@7.8.2)(supports-color@10.2.2)(typescript@6.0.3)(zod@4.6.7):
     dependencies:
       '@ipld/car': 5.4.7
       '@ipld/dag-pb': 4.2.0
       '@noble/hashes': 1.8.0
       '@parity/product-sdk-address': 0.1.1
-      '@parity/product-sdk-keys': 0.5.5(esbuild@0.28.2)(rxjs@7.8.2)(supports-color@10.2.2)
+      '@parity/product-sdk-keys': 0.5.9(esbuild@0.28.2)(rxjs@7.8.2)(supports-color@10.2.2)
       '@parity/product-sdk-terminal': 0.13.9(esbuild@0.28.2)(rxjs@7.8.2)(supports-color@10.2.2)
       '@parity/product-sdk-tx': 0.5.5(esbuild@0.28.2)(rxjs@7.8.2)(supports-color@10.2.2)
       '@parity/trinity-stack': 0.2.1
