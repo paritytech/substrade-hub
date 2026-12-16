@@ -15,6 +15,7 @@ minimumReleaseAgeExclude:
   - '@parity/product-sdk-local-storage@0.3.21'
   - '@parity/product-sdk-signer@0.17.5'
   - '@parity/product-sdk-tx@0.5.5'
+  - bulletin-deploy@0.27.0
 
 # Security fixes for transitive dependencies whose parents' ranges exclude the patched release.
 overrides:
