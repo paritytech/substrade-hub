@@ -30,8 +30,10 @@ integrators and the app, and any security implications.
   they describe.
 - Add or update tests for the behaviour you change.
 
-Pull requests are squash-merged after one approving review and passing checks. Workflows on a pull
-request from an outside contributor run once a maintainer approves them.
+Pull requests are squash-merged after one approving review and passing checks. Each one requests a
+review from `@paritytech/host-sdk-team`, the team that maintains the repository
+([CODEOWNERS](.github/CODEOWNERS)). Workflows on a pull request from an outside contributor run once
+a maintainer approves them.
 
 ## Checks to run
 
