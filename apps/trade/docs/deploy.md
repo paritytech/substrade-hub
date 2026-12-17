@@ -232,11 +232,15 @@ the test assets and the faucet, while deleting the record starts fresh.
 
 ## Access a maintainer needs
 
+The GitHub team `@paritytech/host-sdk-team` maintains the repository, and membership of it gives both
+kinds of access below.
+
 - The **admin or maintain role** on the repository: only these can push a `dot-v*` tag, and the
-  workflows are started from the Actions tab.
+  workflows are started from the Actions tab. The team holds the maintain role.
 - To be a **required reviewer** of the `previewnet-deploy` and `paseo-v2-deploy` environments (repo
   Settings > Environments): every publish and every Bootstrap run waits for a reviewer's approval.
-  When maintainers change, update the reviewers of both environments.
+  The team is the required reviewer of both, so any member can approve a run, including the member
+  who started it.
 - An authenticated [`gh`](https://cli.github.com/) for `verify.mjs`, which downloads the release's
   files with it.
 
